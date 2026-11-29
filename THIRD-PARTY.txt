@@ -1,0 +1,17 @@
+ext.format.xbox-scarlett is distributed under GPL-3.0-only. See LICENSE.
+
+The C# format implementations reference Mashrien/game-archive-stream, commit
+b63d49f9eb57c69f23ef62213f97875abb4708ec (GPL-3.0-only).
+https://github.com/Mashrien/game-archive-stream/tree/b63d49f9eb57c69f23ef62213f97875abb4708ec
+
+The upstream RPF9 catalogue, transform and name algorithms derive from
+Two-Play/openRAGE, commit c7df0d2030f52a9a38754534a79a5d97484b7001,
+GPL-3.0-only. This plugin adapts them to C# streams.
+https://github.com/Two-Play/openRAGE/tree/c7df0d2030f52a9a38754534a79a5d97484b7001
+The XVD format research cited by the reference is emoose/xvdtool,
+commit 6fc28862cc5fb711843c0e717101ce4034acf805.
+
+The MNX plugin ABI models and native exports are adapted from Mashrien's
+ext.format.RPA and ext.format.rar, also GPL-3.0-only. The .NET NativeAOT
+runtime and third-party notices accompany release packages. The project
+does not distribute commercial game content, executable material or keys.

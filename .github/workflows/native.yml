@@ -1,0 +1,39 @@
+name: Native plugin
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - {os: ubuntu-24.04, rid: linux-x64}
+          - {os: windows-2022, rid: win-x64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.x'
+      - name: Publish on Linux
+        if: runner.os == 'Linux'
+        run: ./build.sh linux-x64 "$RUNNER_TEMP/plugin"
+      - name: Publish on Windows
+        if: runner.os == 'Windows'
+        run: ./build.ps1 win-x64 "$env:RUNNER_TEMP/plugin"
+      - name: Check the individual format implementations
+        shell: pwsh
+        run: |
+          foreach ($project in @('tests/Rpf/Rpf.Tests.csproj','tests/Xvd/XvdVectors.csproj','tests/Ntfs/Ntfs.Tests.csproj')) {
+            dotnet run --project $project -c Release
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Test the NativeAOT plugin
+        shell: pwsh
+        run: dotnet run --project tests/Native -c Release -- "$env:RUNNER_TEMP/plugin/ext.format.xbox-scarlett.mnxp"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: scarlett-${{ matrix.rid }}
+          path: ${{ runner.temp }}/plugin/*.mnxp
+          if-no-files-found: error
