@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 
+bool editsOnly = args.Length == 2 && args[1] == "--edits-only";
 Module plugin = new(args[0]);
-string temp = args.Length == 2 ? Path.GetFullPath(args[1]) : Directory.CreateTempSubdirectory().FullName;
+bool keepFixture = args.Length == 2 && !editsOnly;
+string temp = keepFixture ? Path.GetFullPath(args[1]) : Directory.CreateTempSubdirectory().FullName;
 Directory.CreateDirectory(temp);
 try {
     JsonObject descriptor = plugin.Invoke("describe",new {});
@@ -25,20 +27,22 @@ try {
         JsonObject created = plugin.Invoke("create", new {archivePath,sources=new[]{root}});
         CheckMember(created,member,data.Length,false);
         CheckMember(created,"folder/empty",0,true);
-        string renamed=Path.Combine(temp,"different-extension.dat");
-        File.Copy(archivePath,renamed,true);
-        CheckMember(plugin.Invoke("open",new {archivePath=renamed}),member,data.Length,false);
-        byte[] prefix=new byte[511];
-        var entry = new {archivePath,entryPath=member,entrySize=data.Length};
-        plugin.Invoke("read",entry,prefix);
-        if (!prefix.AsSpan().SequenceEqual(data.AsSpan(0,prefix.Length))) throw new Exception("Preview mismatch");
-        plugin.VerifySeek(entry,data);
-        string destination=Path.Combine(temp,"out-"+extension);
-        string empty=destination+"-empty";
-        plugin.Invoke("extract",new {archivePath,outputs=new object[]{
-            new {entryPath=member,destination}, new {entryPath="folder/empty",destination=empty,isDirectory=true}
-            }});
-        if (!Directory.Exists(empty) || !File.ReadAllBytes(destination).SequenceEqual(data)) throw new Exception("Extraction mismatch");
+        if (!editsOnly) {
+            string renamed=Path.Combine(temp,"different-extension.dat");
+            File.Copy(archivePath,renamed,true);
+            CheckMember(plugin.Invoke("open",new {archivePath=renamed}),member,data.Length,false);
+            byte[] prefix=new byte[511];
+            var entry = new {archivePath,entryPath=member,entrySize=data.Length};
+            plugin.Invoke("read",entry,prefix);
+            if (!prefix.AsSpan().SequenceEqual(data.AsSpan(0,prefix.Length))) throw new Exception("Preview mismatch");
+            plugin.VerifySeek(entry,data);
+            string destination=Path.Combine(temp,"out-"+extension);
+            string empty=destination+"-empty";
+            plugin.Invoke("extract",new {archivePath,outputs=new object[]{
+                new {entryPath=member,destination}, new {entryPath="folder/empty",destination=empty,isDirectory=true}
+                }});
+            if (!Directory.Exists(empty) || !File.ReadAllBytes(destination).SequenceEqual(data)) throw new Exception("Extraction mismatch");
+            }
         byte[] before=Hash(archivePath);
         plugin.Invoke("add",new {archivePath,sources=new[]{root}},expectError:true);
         plugin.Invoke("add",new {archivePath,sources=new[]{add}},cancel:true);
@@ -46,11 +50,18 @@ try {
         plugin.Invoke("add",new {archivePath,folder="folder",sources=new[]{add}});
         plugin.Invoke("replace",new {archivePath,entryPath="folder/second.bin",sources=new[]{file}});
         var replaced=new {archivePath,entryPath="folder/second.bin",entrySize=data.Length};
-        plugin.VerifySeek(replaced,data);
+        CheckMember(plugin.Invoke("open", new {archivePath}), "folder/second.bin", data.Length, false);
+        if (!editsOnly) {
+            plugin.VerifySeek(replaced,data);
+            }
         plugin.Invoke("delete",new {archivePath,entryPaths=new[]{"folder/empty","folder/second.bin"}});
         JsonObject final=plugin.Invoke("open",new {archivePath});
         if(final["entries"]!.AsArray().Any(n=>(string?)n!["path"] is "folder/second.bin" or "folder/empty")) throw new Exception("Delete failed");
         plugin.Invoke("create",new {archivePath,sources=new[]{add}},expectError:true);
+        if (editsOnly) {
+            Console.WriteLine($"PASS {extension}: staged add, overwrite, delete and cancellation");
+            continue;
+            }
         string bad = Path.Combine(temp,"bad."+extension);
         File.WriteAllBytes(bad,new byte[1024]);
         plugin.Invoke("open",new {archivePath=bad},expectError:true);
@@ -58,7 +69,7 @@ try {
         }
     }
 finally {
-    if (args.Length == 1) Directory.Delete(temp,true);
+    if (!keepFixture) Directory.Delete(temp,true);
     }
 
 static byte[] Hash(string path) {

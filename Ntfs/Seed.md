@@ -45,6 +45,8 @@ The reader recognizes a raw volume and primary MBR or CRC-checked GPT
 partitions. Multiple NTFS partitions appear under `partition-N/`, where N is the
 one-based partition slot. It reads resident and nonresident files, sparse runs,
 uninitialized ranges and nonresident extents in allocated MFT extension
-records. The catalogue retains MFT references and reads resident data or\nrunlists when a member opens. It omits system files and DOS aliases. The reader\nsupports clusters
+records. The catalogue retains MFT references and reads resident data or
+runlists when a member opens. It omits system files and DOS aliases. The reader
+supports clusters
 and MFT records up to 64 KiB. EFS, compressed and reparse-point file content,
 extended MBRs, and an MFT with its own attribute list are unsupported.

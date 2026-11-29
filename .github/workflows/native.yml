@@ -1,5 +1,14 @@
 name: Native plugin
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      editsOnly:
+        description: Check staged archive edits using disposable files
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -23,6 +32,7 @@ jobs:
         if: runner.os == 'Windows'
         run: ./build.ps1 win-x64 "$env:RUNNER_TEMP/plugin"
       - name: Check the individual format implementations
+        if: inputs.editsOnly != true
         shell: pwsh
         run: |
           foreach ($project in @('tests/Rpf/Rpf.Tests.csproj','tests/Xvd/XvdVectors.csproj','tests/Ntfs/Ntfs.Tests.csproj')) {
@@ -31,7 +41,12 @@ jobs:
           }
       - name: Test the NativeAOT plugin
         shell: pwsh
-        run: dotnet run --project tests/Native -c Release -- "$env:RUNNER_TEMP/plugin/ext.format.xbox-scarlett.mnxp"
+        env:
+          EDITS_ONLY: ${{ inputs.editsOnly }}
+        run: |
+          $options = @()
+          if ($env:EDITS_ONLY -eq 'true') { $options += '--edits-only' }
+          dotnet run --project tests/Native -c Release -- "$env:RUNNER_TEMP/plugin/ext.format.xbox-scarlett.mnxp" @options
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: scarlett-${{ matrix.rid }}

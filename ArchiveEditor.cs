@@ -71,6 +71,9 @@ internal static class ArchiveEditor {
             File.SetUnixFileMode(stage.Output.SafeFileHandle, File.GetUnixFileMode(target));
             }
         stage.Finish();
+        // All retained members are now in the staging file. Release our source
+        // handle before asking Windows to replace the destination.
+        original?.Dispose();
 
         PluginResponse listing;
         using (ArchiveSession rebuilt = new ArchiveSession(stage.Name, check)) {
