@@ -8,8 +8,12 @@ internal static class Program
     private const int Page = 4096, Block = 170 * Page;
     private static readonly byte[] TestKey = Enumerable.Range(0, 32).Select(i => (byte)(7 * i + 3)).ToArray();
 
-    private static void Main()
+    private static void Main(string[] args)
     {
+        if (args.Contains("--cpu-checks")) {
+            XvdCpuChecks.Run(args.Contains("--benchmark"));
+            return;
+            }
         // IEEE 1619-2007 XTS-AES vector 1, with all-zero key, tweak and plaintext.
         byte[] cipherText = Convert.FromHexString("917CF69EBD68B2EC9B9FE9A3EADDA692CD43D2F59598ED858C02C2652FBF922E");
         using (var cipher = new XvdXts(new byte[32]))

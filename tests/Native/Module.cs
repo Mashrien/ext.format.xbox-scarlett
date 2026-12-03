@@ -66,9 +66,9 @@ internal unsafe sealed class Module {
     private static byte[] Query(string op, object fields) {
         JsonObject message = JsonSerializer.SerializeToNode(fields)!.AsObject();
         message["operation"] = op;
-        message.TryAdd("hostVersion","2.1.3");
+        message.TryAdd("hostVersion","3.0.0");
         message.TryAdd("minPluginVersion","1.0.0");
-        message.TryAdd("maxPluginVersion","1.0.999");
+        message.TryAdd("maxPluginVersion","2.0.999");
         return JsonSerializer.SerializeToUtf8Bytes(message);
         }
 

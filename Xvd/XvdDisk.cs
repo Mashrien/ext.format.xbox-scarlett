@@ -2,6 +2,8 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using System.Security.Cryptography;
 
 namespace Scarlett;
@@ -274,12 +276,37 @@ internal sealed class XvdXts : IDisposable {
             BinaryPrimitives.WriteUInt64LittleEndian(mask[i..], (lo << 1) ^ ((hi >> 63) * 0x87));
             BinaryPrimitives.WriteUInt64LittleEndian(mask[(i + 8)..], (hi << 1) | (lo >> 63));
             }
-        for (int i = 0; i < blocks.Length; i++) {
-            blocks[i] ^= mask[i];
-            }
+        XorInPlace(blocks, mask);
         dataCipher.DecryptEcb(blocks, blocks, PaddingMode.None);
-        for (int i = 0; i < blocks.Length; i++) {
-            blocks[i] ^= mask[i];
+        XorInPlace(blocks, mask);
+        }
+
+    internal static void XorInPlace(Span<byte> data, ReadOnlySpan<byte> mask) {
+        if (data.Length != mask.Length) {
+            throw new ArgumentException("XOR data and mask must have equal lengths.");
+            }
+        ref byte dataStart = ref MemoryMarshal.GetReference(data);
+        ref byte maskStart = ref MemoryMarshal.GetReference(mask);
+        int offset = 0;
+        // Unaligned loads support sliced spans. Each loop stays within both spans;
+        // explicit widths cap this kernel at 256 bits even on AVX-512 machines.
+        if (Vector256.IsHardwareAccelerated) {
+            for (; offset <= data.Length - Vector256<byte>.Count; offset += Vector256<byte>.Count) {
+                Vector256<byte> dataVector = Vector256.LoadUnsafe(ref dataStart, (nuint)offset);
+                Vector256<byte> maskVector = Vector256.LoadUnsafe(ref maskStart, (nuint)offset);
+                Vector256.Xor(dataVector, maskVector).StoreUnsafe(ref dataStart, (nuint)offset);
+                }
+            }
+        if (Vector128.IsHardwareAccelerated) {
+            for (; offset <= data.Length - Vector128<byte>.Count; offset += Vector128<byte>.Count) {
+                Vector128<byte> dataVector = Vector128.LoadUnsafe(ref dataStart, (nuint)offset);
+                Vector128<byte> maskVector = Vector128.LoadUnsafe(ref maskStart, (nuint)offset);
+                Vector128.Xor(dataVector, maskVector).StoreUnsafe(ref dataStart, (nuint)offset);
+                }
+            }
+        // Tiny inputs, trailing bytes and CPUs without SIMD share the scalar path.
+        for (; offset < data.Length; offset++) {
+            data[offset] ^= mask[offset];
             }
         }
 

@@ -8,11 +8,15 @@ string temp = keepFixture ? Path.GetFullPath(args[1]) : Directory.CreateTempSubd
 Directory.CreateDirectory(temp);
 try {
     JsonObject descriptor = plugin.Invoke("describe",new {});
+    if ((string?)descriptor["format"]!["version"] != "2.0.0"
+        || (string?)descriptor["format"]!["maxHostVersion"] != "3.0.999") {
+        throw new Exception("Unexpected module release or host range");
+        }
     JsonArray versions = descriptor["format"]!["versions"]!.AsArray();
     if ((int?)versions[1]!["magicOffset"] != 512 || (int?)versions[1]!["magicSize"] != 8 || (int?)versions[1]!["magicFlags"] != 1) throw new Exception("Missing explicit signature range");
     plugin.Invoke("negotiate",new {});
     plugin.Invoke("negotiate",new {hostVersion="2.1.2"},expectError:true);
-    plugin.Invoke("negotiate",new {minPluginVersion="1.1.0"},expectError:true);
+    plugin.Invoke("negotiate",new {minPluginVersion="2.1.0"},expectError:true);
     string root = Directory.CreateDirectory(Path.Combine(temp,"folder")).FullName;
     Directory.CreateDirectory(Path.Combine(root,"empty"));
     string file = Path.Combine(root,"花.txt");

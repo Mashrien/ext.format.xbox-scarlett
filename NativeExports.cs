@@ -8,7 +8,7 @@ internal static unsafe class NativeExports {
     internal const PluginActions ReadActions = PluginActions.Extract | PluginActions.ReadEntry | PluginActions.StreamEntry;
     internal const PluginActions AllActions = ReadActions | PluginActions.Add | PluginActions.Replace | PluginActions.Delete | PluginActions.Create;
     private static readonly PluginFormat Format = new PluginFormat(
-        "xbox.scarlett", "Xbox Scarlett", "1.0.0", "2.1.3", "2.1.999",
+        "xbox.scarlett", "Xbox Scarlett", "2.0.0", "2.1.3", "3.0.999",
         [".rpf", ".xvd", ".xvc"],
         [new PluginFormatVersion("9.0", "39465052", AllActions),
          new PluginFormatVersion("3.0", "6D7366742D787664", AllActions, MagicFlags.ExplicitRange, 512, 8)],

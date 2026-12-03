@@ -4,7 +4,9 @@
 
 ## Install
 
-Use **MNXArchiver 2.1.3 or later in the 2.1 series**. Earlier hosts check for signatures only at the beginning of a file. XVD and XVC identify themselves at byte 512.
+Use **MNXArchiver 3.0** for plugin 2.0.0. Its descriptor accepts hosts 2.1.3 through 3.0.999, but earlier stock hosts only accept plugin 1.0 releases. Hosts before 2.1.3 also check signatures only at the beginning of a file; XVD and XVC identify themselves at byte 512.
+
+**CPU requirement for plugin 2.0.0:** the default Linux x64 and Windows x64 NativeAOT builds require an **x86-64-v3 CPU and OS support for AVX2**. AVX-512 is not required or enabled by this target. This version changes the CPU baseline; native plugin ABI 1 is unchanged.
 
 - **Linux x64** — Install the RPM or DEB alongside the matching MNXArchiver package, or unzip the portable plugin into `${XDG_CONFIG_HOME:-$HOME/.config}/mnxarchiver/plugins/`.
 - **Windows x64** — Unzip the plugin into `%APPDATA%\mnxarchiver\plugins\`.
@@ -34,6 +36,8 @@ All runtime format, filesystem, archive editing, preview and ABI code is C# usin
 
 With the .NET 10 SDK, build on Linux with Clang and the zlib development headers, or on Windows with Visual Studio C++ build tools and a Windows SDK.
 
+The `x86-64-v3` default applies only to `linux-x64` and `win-x64` NativeAOT builds. An explicit `IlcInstructionSet` value takes precedence; for a baseline x64 build, use `dotnet publish -c Release -r linux-x64 -p:IlcInstructionSet=x86-64` (or `win-x64` on Windows). Other architectures keep their existing compiler defaults. The XVD XOR helper uses up to 256-bit vectors, with 128-bit and scalar fallbacks in builds that retain them.
+
 ```sh
 ./build.sh linux-x64 /tmp/scarlett
 dotnet run --project tests/Native -c Release -- /tmp/scarlett/ext.format.xbox-scarlett.mnxp
@@ -42,6 +46,13 @@ dotnet run --project tests/Native -c Release -- /tmp/scarlett/ext.format.xbox-sc
 ```powershell
 ./build.ps1 win-x64 C:\build\scarlett
 dotnet run --project tests/Native -c Release -- C:\build\scarlett\ext.format.xbox-scarlett.mnxp
+```
+
+Run the focused XVD XOR parity and XTS checks without the disk-image suite:
+
+```sh
+dotnet run --project tests/Xvd -c Release -- --cpu-checks
+DOTNET_TieredCompilation=0 DOTNET_EnableAVX512F=0 dotnet run --project tests/Xvd -c Release -- --cpu-checks --benchmark
 ```
 
 `Rpf/`, `Xvd/`, and `Ntfs/` implement the three format layers. `NativeExports.cs` implements the MNX ABI. `ArchiveEditor.cs` handles staged mutations, while `ArchiveOperations.cs` and `EntryReader.cs` handle output and preview I/O. The project includes a reproducible NTFS seed and dedicated format tests.
