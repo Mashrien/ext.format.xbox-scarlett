@@ -58,3 +58,7 @@ DOTNET_TieredCompilation=0 DOTNET_EnableAVX512F=0 dotnet run --project tests/Xvd
 `Rpf/`, `Xvd/`, and `Ntfs/` implement the three format layers. `NativeExports.cs` implements the MNX ABI. `ArchiveEditor.cs` handles staged mutations, while `ArchiveOperations.cs` and `EntryReader.cs` handle output and preview I/O. The project includes a reproducible NTFS seed and dedicated format tests.
 
 [Reference reader](https://github.com/Mashrien/game-archive-stream) · [NTFS writer and seed](Ntfs/Seed.md) · [Source credits](THIRD-PARTY.txt) · [GPL-3.0-only](LICENSE)
+
+## Host compatibility and build numbering
+
+This revision targets MNXArchiver **3.1** and `mnx` **1.4** (host contract 3.1). `mnxi` does not load archive modules. Release 2.1.0 uses an automatically incremented fourth version component from `BuildNumber.txt`; the native descriptor reports that exact assembly version. A normal project build or publish reserves a new counter. Set `PluginBuildNumber` explicitly only when reproducing an already reserved release across platforms.

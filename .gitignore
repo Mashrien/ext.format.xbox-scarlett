@@ -5,3 +5,6 @@ publish/
 .idea/
 __pycache__/
 *.user
+
+BuildNumber.txt.lock
+BuildNumber.txt.*.pending
